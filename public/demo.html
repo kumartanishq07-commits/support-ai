@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Acme Store (demo customer site)</title>
+  <style>
+    /* This page pretends to be a customer's online shop. Only the last <script> is Handoff. */
+    :root { --cream: #F5F7FA; --ink: #14213D; --brick: #2F5D8C; --sand: #DDE3EC; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--cream); color: var(--ink); line-height: 1.55; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 18px 6vw; border-bottom: 1px solid var(--sand); }
+    header b { font-size: 22px; letter-spacing: .12em; }
+    nav { display: flex; gap: 26px; font-family: system-ui, sans-serif; font-size: 14px; }
+    .hero { padding: 64px 6vw 40px; max-width: 900px; }
+    .hero h1 { font-size: clamp(34px, 6vw, 56px); line-height: 1.05; margin: 0 0 16px; font-weight: 700; letter-spacing: -.03em; }
+    .hero p { font-size: 18px; max-width: 34em; margin: 0 0 22px; }
+    .shop { display: inline-block; background: var(--ink); color: var(--cream); padding: 12px 22px; font-family: system-ui, sans-serif; font-size: 14px; text-decoration: none; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; padding: 20px 6vw 40px; }
+    .item { aspect-ratio: 4/5; display: flex; align-items: flex-end; padding: 14px; font-family: system-ui, sans-serif; font-size: 14px; }
+    .item:nth-child(1) { background: #C9D6E8; } .item:nth-child(2) { background: #8FA9C9; } .item:nth-child(3) { background: #B9C2CE; } .item:nth-child(4) { background: #E3D9C6; }
+    .tip { margin: 0 6vw 80px; padding: 16px 18px; border-left: 3px solid var(--brick); background: #fff; font-family: system-ui, sans-serif; font-size: 14px; max-width: 640px; }
+    .tip code { background: var(--sand); padding: 1px 6px; border-radius: 4px; }
+    .missing { margin: 24px 6vw; padding: 14px 16px; background: #fde7e3; color: #8c2b1d; font-family: system-ui, sans-serif; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <header><b>ACME</b><nav><span>Shop</span><span>Journal</span><span>Shipping</span><span>Help</span></nav></header>
+  <section class="hero">
+    <h1>Things made to be used every day.</h1>
+    <p>Ceramics, linen and small tools from independent makers. Free shipping on orders over 50 dollars.</p>
+    <a class="shop" href="#">Shop the collection</a>
+  </section>
+  <section class="grid" aria-label="Products">
+    <div class="item">Stoneware mug</div><div class="item">Linen apron</div><div class="item">Olive wood board</div><div class="item">Brass scissors</div>
+  </section>
+  <div class="tip"><b>Demo site.</b> This is a pretend shop. Open the chat in the corner and ask <code>What is your refund policy?</code>, then ask something your documents do not cover.</div>
+
+  <script>
+    var key = new URLSearchParams(location.search).get('key');
+    if (!key) {
+      var warn = document.createElement('div');
+      warn.className = 'missing';
+      warn.textContent = 'Add your widget key to the address: /demo.html?key=YOUR_WIDGET_KEY. You can copy it from Install in the console.';
+      document.body.prepend(warn);
+    } else {
+      var s = document.createElement('script');
+      s.src = '/widget.js';
+      s.setAttribute('data-key', key);
+      document.body.appendChild(s);
+    }
+  </script>
+</body>
+</html>

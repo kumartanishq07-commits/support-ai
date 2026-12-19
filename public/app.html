@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Handoff console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/theme.css">
+  <script>
+    try { var t = localStorage.getItem('handoff_theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <style>
+    html, body { height: 100%; }
+    body { overflow: hidden; }
+    #root { height: 100dvh; }
+
+    /* ---------- sign in ---------- */
+    .auth { min-height: 100dvh; display: grid; grid-template-columns: minmax(360px, 5fr) 6fr; }
+    .auth-side { background: var(--pine); color: var(--on-pine); padding: 48px; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; }
+    .auth-side .brand { color: inherit; }
+    .auth-side .brand circle:first-child { fill: #fff; }
+    .auth-side h1 { font-size: 34px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; max-width: 14em; }
+    .auth-side p { opacity: .85; max-width: 30em; margin-top: 14px; }
+    .mini { display: grid; gap: 8px; max-width: 360px; font-size: 14px; }
+    .mini div { padding: 10px 14px; border-radius: 14px; max-width: 88%; }
+    .mini .c { background: rgba(255,255,255,.14); border-bottom-left-radius: 4px; }
+    .mini .a { background: rgba(255,255,255,.95); color: #12332B; border-bottom-left-radius: 4px; }
+    .mini .h { background: none; padding: 2px 0; max-width: none; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 10px; color: #FFD27A; }
+    .mini .h::before, .mini .h::after { content: ""; height: 1px; background: currentColor; opacity: .5; flex: 1; }
+    .auth-main { display: grid; place-items: center; padding: 32px 24px; }
+    .auth-form { width: 100%; max-width: 380px; display: grid; gap: 18px; }
+    .auth-form h2 { font-size: 24px; letter-spacing: -.01em; }
+    .seg { display: inline-grid; grid-auto-flow: column; background: var(--sunken); padding: 3px; border-radius: 10px; justify-self: start; }
+    .seg button { border: 0; background: transparent; padding: 6px 14px; border-radius: 8px; font-weight: 600; font-size: 13px; color: var(--ink-2); cursor: pointer; }
+    .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+    .form-error { color: var(--danger); background: var(--danger-wash); padding: 9px 12px; border-radius: var(--r-control); font-size: 14px; }
+    .linkbtn { background: none; border: 0; padding: 0; color: var(--pine); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+    /* ---------- shell ---------- */
+    .shell { height: 100dvh; display: grid; grid-template-columns: 236px minmax(0, 1fr); }
+    .side { background: var(--surface); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 16px 12px; gap: 20px; min-height: 0; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; letter-spacing: -.02em; color: var(--ink); text-decoration: none; padding: 0 6px; }
+    .nav { display: grid; gap: 2px; }
+    .nav a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: var(--r-control); color: var(--ink-2); font-weight: 600; text-decoration: none; }
+    .nav a:hover { background: var(--sunken); }
+    .nav a[aria-current="page"] { background: var(--pine-wash); color: var(--pine-ink); }
+    .nav .count { margin-left: auto; background: var(--amber); color: #2B1B00; font-size: 12px; font-weight: 700; min-width: 20px; height: 20px; border-radius: 10px; display: grid; place-items: center; padding: 0 6px; }
+    .side-foot { margin-top: auto; display: grid; gap: 10px; padding: 12px 8px 0; border-top: 1px solid var(--line); }
+    .who { font-size: 13px; line-height: 1.35; min-width: 0; }
+    .who b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .who span { color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+    .foot-actions { display: flex; gap: 8px; }
+    .main { min-width: 0; min-height: 0; overflow: auto; }
+    .page { max-width: 880px; padding: 36px 40px 60px; display: grid; gap: 28px; }
+    .page header h1 { font-size: 26px; letter-spacing: -.02em; }
+    .page header p { color: var(--ink-2); margin-top: 6px; max-width: 46em; }
+
+    /* ---------- inbox ---------- */
+    .inbox { height: 100%; display: grid; grid-template-columns: 340px minmax(0, 1fr); }
+    .tlist { border-right: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column; min-height: 0; }
+    .tlist-head { padding: 18px 16px 12px; display: grid; gap: 12px; border-bottom: 1px solid var(--line); }
+    .tlist-head h1 { font-size: 20px; letter-spacing: -.01em; }
+    .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+    .tabs button { border: 0; background: transparent; padding: 5px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--ink-2); cursor: pointer; }
+    .tabs button:hover { background: var(--sunken); }
+    .tabs button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+    .tabs small { opacity: .7; margin-left: 4px; font-weight: 500; }
+    .titems { overflow-y: auto; flex: 1; }
+    .titem { display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 10px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: transparent; padding: 14px 16px; cursor: pointer; align-items: start; }
+    .titem:hover { background: var(--sunken); }
+    .titem[aria-current="true"] { background: var(--pine-wash); }
+    .titem .dot { margin-top: 7px; }
+    .titem .subj { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .titem.fresh .subj::after { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--slate); margin-left: 8px; vertical-align: middle; }
+    .titem .meta { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; display: flex; gap: 8px; }
+    .empty { padding: 36px 24px; color: var(--ink-2); display: grid; gap: 8px; }
+    .empty b { color: var(--ink); font-size: 16px; }
+
+    .thread { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--paper); }
+    .th-head { background: var(--surface); border-bottom: 1px solid var(--line); padding: 14px 24px; display: flex; align-items: center; gap: 14px; }
+    .th-head .grow { min-width: 0; flex: 1; }
+    .th-head h2 { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: -.01em; }
+    .th-head .sub { display: flex; align-items: center; gap: 10px; margin-top: 4px; font-size: 13px; color: var(--ink-2); }
+    .back { display: none; }
+    .msgs { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+    .msg { max-width: min(560px, 82%); display: grid; gap: 4px; }
+    .msg .who-line { font-size: 12px; font-weight: 700; color: var(--ink-3); display: flex; gap: 8px; align-items: center; }
+    .msg .bubble { padding: 10px 14px; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+    .msg.customer .bubble { background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+    .msg.ai .bubble { background: var(--pine-wash); color: var(--ink); border-bottom-left-radius: 4px; }
+    .msg.ai .who-line { color: var(--pine-ink); }
+    .msg.agent { align-self: flex-end; }
+    .msg.agent .who-line { justify-content: flex-end; color: var(--amber-ink); }
+    .msg.agent .bubble { background: var(--amber-wash); border-bottom-right-radius: 4px; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); color: var(--ink-2); }
+    .handoff { display: flex; align-items: center; gap: 12px; color: var(--amber-ink); font-size: 13px; font-weight: 600; margin: 8px 0; }
+    .handoff::before, .handoff::after { content: ""; flex: 1; height: 2px; background: var(--amber); opacity: .55; border-radius: 2px; }
+    .handoff span { text-align: center; }
+    .composer { background: var(--surface); border-top: 1px solid var(--line); padding: 14px 24px 16px; display: grid; gap: 10px; }
+    .composer-row { display: flex; gap: 10px; align-items: flex-end; }
+    .composer-row .textarea { flex: 1; min-height: 44px; max-height: 160px; }
+    .composer-actions { display: flex; flex-direction: column; gap: 8px; }
+    .blank { margin: auto; text-align: center; color: var(--ink-2); display: grid; gap: 8px; padding: 24px; max-width: 360px; }
+    .blank b { font-size: 17px; color: var(--ink); }
+
+    /* ---------- knowledge base ---------- */
+    .drop { border: 1.5px dashed var(--line-strong); border-radius: var(--r-panel); padding: 28px; display: grid; gap: 10px; justify-items: start; background: var(--surface); transition: border-color .15s, background .15s; }
+    .drop.over { border-color: var(--pine); background: var(--pine-wash); }
+    .drop b { font-size: 16px; }
+    .drop p { color: var(--ink-2); font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; font-size: 13px; font-weight: 600; color: var(--ink-3); padding: 0 12px 10px; border-bottom: 1px solid var(--line); }
+    td { padding: 14px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    td.name { font-weight: 600; }
+    td .err { color: var(--danger); font-size: 13px; font-weight: 400; margin-top: 2px; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .spin { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pulse 1.1s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .25; } }
+
+    /* ---------- install ---------- */
+    .block { display: grid; gap: 12px; }
+    .block h2 { font-size: 18px; letter-spacing: -.01em; }
+    .block p { color: var(--ink-2); max-width: 46em; }
+    .code { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; background: var(--ink); color: var(--paper); border-radius: var(--r-panel); padding: 14px 14px 14px 18px; }
+    :root[data-theme="dark"] .code, :root:not([data-theme="light"]) .code { }
+    .code code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; line-height: 1.6; word-break: break-all; user-select: all; }
+    .meter { height: 10px; background: var(--sunken); border-radius: 999px; overflow: hidden; }
+    .meter i { display: block; height: 100%; background: var(--pine); border-radius: 999px; min-width: 2px; }
+    .meter.hot i { background: var(--amber); }
+    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .rule { height: 1px; background: var(--line); border: 0; margin: 0; }
+
+    .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 10px; font-weight: 600; font-size: 14px; z-index: 50; max-width: calc(100vw - 32px); }
+    .toast.error { background: var(--danger); color: #fff; }
+
+    /* ---------- small screens ---------- */
+    @media (max-width: 860px) {
+      .auth { grid-template-columns: 1fr; }
+      .auth-side { padding: 28px 24px; gap: 20px; }
+      .auth-side h1 { font-size: 26px; }
+      .mini { display: none; }
+      .shell { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+      .side { flex-direction: row; align-items: center; padding: 10px 12px; gap: 8px; border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+      .brand span.word { display: none; }
+      .nav { display: flex; gap: 2px; }
+      .nav a { padding: 8px 10px; white-space: nowrap; }
+      .nav a:not([aria-current]) span:not(.count) { display: none; }   /* icons only, except the page you are on */
+      .side-foot { margin: 0 0 0 auto; border: 0; padding: 0; display: flex; align-items: center; }
+      .foot-actions .hide-sm { display: none; }
+      .who { display: none; }
+      .th-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; align-items: center; }
+      .th-head .grow { grid-column: 2; }
+      .th-head h2 { white-space: normal; }
+      .th-head > .btn:last-child { grid-column: 2; justify-self: start; }
+      .page { padding: 24px 16px 48px; }
+      .inbox { grid-template-columns: 1fr; }
+      .inbox.has-selection .tlist { display: none; }
+      .inbox:not(.has-selection) .thread { display: none; }
+      .back { display: inline-flex; }
+      .msgs { padding: 16px; }
+      .th-head, .composer { padding-left: 16px; padding-right: 16px; }
+      .msg { max-width: 92%; }
+      table .hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+'use strict';
+/* =========================================================================
+   Handoff console. No build step, no framework.
+   Rule used everywhere: user-supplied text goes in with textContent only.
+   ========================================================================= */
+const API = '/api';
+const safe = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+};
+
+let token = safe.get('handoff_token');
+const S = {
+  me: null, view: 'inbox',
+  tickets: [], filter: 'all', selected: null, thread: null, lastSig: '',
+  docs: [], seen: {}, el: {}, timer: null, authMode: 'signin',
+};
+try { S.seen = JSON.parse(safe.get('handoff_seen') || '{}'); } catch (e) { S.seen = {}; }
+
+/* ---------- tiny DOM helper ---------- */
+function h(tag, props, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') n.className = v;
+    else if (k === 'style') n.style.cssText = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2).toLowerCase(), v);
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  add(n, kids);
+  return n;
+}
+function add(n, kids) {
+  for (const c of kids.flat(Infinity)) {
+    if (c == null || c === false) continue;
+    n.append(c instanceof Node ? c : String(c));
+  }
+  return n;
+}
+function clear(n) { n.replaceChildren(); return n; }
+
+const ICONS = {
+  inbox: '<path d="M3 13l2.5-8h13L21 13v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/>',
+  book: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h11"/>',
+  code: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/>',
+  out: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+};
+function icon(name, size = 18) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('width', size); s.setAttribute('height', size);
+  s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor');
+  s.setAttribute('stroke-width', '1.8'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round');
+  s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = ICONS[name];   // constant strings above, never user input
+  return s;
+}
+function logo(size = 28) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 32 32'); s.setAttribute('width', size); s.setAttribute('height', size); s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = '<circle cx="12" cy="16" r="10" fill="var(--pine)"/><circle cx="21" cy="16" r="9" fill="var(--amber)" fill-opacity=".92"/>';
+  return s;
+}
+
+/* ---------- formatting ---------- */
+function ago(iso) {
+  if (!iso) return '';
+  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 60) return 'just now';
+  const m = Math.floor(s / 60); if (m < 60) return m + 'm ago';
+  const hr = Math.floor(m / 60); if (hr < 24) return hr + 'h ago';
+  const d = Math.floor(hr / 24); if (d < 7) return d + 'd ago';
+  return new Date(iso).toLocaleDateString();
+}
+function clock(iso) { return iso ? new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''; }
+function compact(n) { n = Number(n) || 0; return n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'k' : String(n); }
+const REASONS = {
+  low_confidence: 'Not covered by your documents',
+  model_declined: 'The AI was not sure',
+  token_limit: 'Monthly AI limit reached',
+  ai_error: 'AI service unavailable',
+};
+const STATUS_LABEL = { open: 'Open', pending: 'Waiting on customer', resolved: 'Resolved' };
+
+/* ---------- network ---------- */
+async function api(path, { method = 'GET', body } = {}) {
+  const headers = { Accept: 'application/json' };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  let payload;
+  if (body instanceof FormData) payload = body;
+  else if (body) { headers['Content-Type'] = 'application/json'; payload = JSON.stringify(body); }
+  const res = await fetch(API + path, { method, headers, body: payload });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && token) { signOut(); throw new Error('Your session expired. Sign in again.'); }
+  if (!res.ok) {
+    const first = data.errors ? Object.values(data.errors).flat()[0] : data.message;
+    throw new Error(first || 'Something went wrong (' + res.status + ').');
+  }
+  return data;
+}
+
+let toastTimer;
+function toast(msg, kind) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = h('div', { class: 'toast' + (kind === 'error' ? ' error' : ''), role: 'status' }, msg);
+  document.body.append(t);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.remove(), 3200);
+}
+
+/* ---------- theme ---------- */
+function isDark() {
+  const t = document.documentElement.dataset.theme;
+  return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+}
+function toggleTheme() {
+  const next = isDark() ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  safe.set('handoff_theme', next);
+  render();
+}
+
+/* =========================================================================
+   Sign in / create account
+   ========================================================================= */
+function viewAuth() {
+  const reg = S.authMode === 'register';
+  const err = h('div', { class: 'form-error', role: 'alert', style: 'display:none' });
+  const company = h('input', { class: 'input', id: 'f-company', autocomplete: 'organization', required: reg });
+  const name = h('input', { class: 'input', id: 'f-name', autocomplete: 'name', required: reg });
+  const email = h('input', { class: 'input', id: 'f-email', type: 'email', autocomplete: 'email', required: true });
+  const pass = h('input', { class: 'input', id: 'f-pass', type: 'password', autocomplete: reg ? 'new-password' : 'current-password', required: true, minlength: reg ? 8 : null });
+  const submit = h('button', { class: 'btn lg', type: 'submit' }, reg ? 'Create account' : 'Sign in');
+
+  const form = h('form', { class: 'auth-form', novalidate: true, onsubmit: async (e) => {
+    e.preventDefault();
+    err.style.display = 'none';
+    submit.disabled = true;
+    try {
+      const data = await api(reg ? '/auth/register' : '/auth/login', { method: 'POST', body: reg
+        ? { company: company.value.trim(), name: name.value.trim(), email: email.value.trim(), password: pass.value }
+        : { email: email.value.trim(), password: pass.value } });
+      token = data.token; safe.set('handoff_token', token);
+      S.me = { user: data.user, tenant: data.tenant };
+      start();
+    } catch (x) {
+      err.textContent = x.message; err.style.display = 'block'; submit.disabled = false;
+    }
+  } },
+    h('div', {},
+      h('h2', {}, reg ? 'Create your support desk' : 'Welcome back'),
+      h('p', { style: 'color:var(--ink-2);margin-top:6px' }, reg ? 'You will get a chat widget and an inbox in a minute.' : 'Sign in to answer the tickets the AI handed over.')),
+    h('div', { class: 'seg', role: 'group', 'aria-label': 'Choose' },
+      h('button', { type: 'button', 'aria-pressed': String(!reg), onclick: () => { S.authMode = 'signin'; render(); } }, 'Sign in'),
+      h('button', { type: 'button', 'aria-pressed': String(reg), onclick: () => { S.authMode = 'register'; render(); } }, 'Create account')),
+    reg && h('div', { class: 'field' }, h('label', { for: 'f-company' }, 'Company name'), company),
+    reg && h('div', { class: 'field' }, h('label', { for: 'f-name' }, 'Your name'), name),
+    h('div', { class: 'field' }, h('label', { for: 'f-email' }, 'Email'), email),
+    h('div', { class: 'field' }, h('label', { for: 'f-pass' }, 'Password'), pass, reg && h('span', { class: 'kbd-hint' }, 'At least 8 characters')),
+    err, submit,
+    !reg && h('p', { style: 'font-size:14px;color:var(--ink-2)' }, 'Trying the demo? ',
+      h('button', { type: 'button', class: 'linkbtn', onclick: () => { email.value = 'owner@acme.test'; pass.value = 'password'; pass.focus(); } }, 'Fill in the demo login'), '.'));
+
+  return h('div', { class: 'auth' },
+    h('aside', { class: 'auth-side' },
+      h('a', { class: 'brand', href: '/' }, logo(30), h('span', { class: 'word' }, 'Handoff')),
+      h('div', {},
+        h('h1', {}, 'Your docs answer first. Your team takes over when they cannot.'),
+        h('p', {}, 'Every ticket in this inbox is a question the AI chose not to guess at, with the whole conversation attached.')),
+      h('div', { class: 'mini', 'aria-hidden': 'true' },
+        h('div', { class: 'c' }, 'Do you ship to Canada?'),
+        h('div', { class: 'a' }, 'Yes. Standard shipping to Canada takes 3 to 5 business days.'),
+        h('div', { class: 'c' }, 'Can I pay with a gift card from Mars?'),
+        h('div', { class: 'h' }, 'Handed to the team'))),
+    h('main', { class: 'auth-main' }, form));
+}
+
+/* =========================================================================
+   Shell
+   ========================================================================= */
+const VIEWS = { inbox: 'Inbox', knowledge: 'Knowledge base', install: 'Install' };
+
+function viewShell() {
+  const t = S.me.tenant, u = S.me.user;
+  const openCount = S.tickets.filter(x => x.status === 'open').length;
+  const link = (id, ic, label, extra) => h('a', { href: '#' + id, 'aria-current': S.view === id ? 'page' : null }, icon(ic), h('span', {}, label), extra);
+  const main = h('main', { class: 'main', id: 'main' });
+  S.el.main = main;
+  return h('div', { class: 'shell' },
+    h('aside', { class: 'side' },
+      h('a', { class: 'brand', href: '/' }, logo(28), h('span', { class: 'word' }, 'Handoff')),
+      h('nav', { class: 'nav', 'aria-label': 'Main' },
+        link('inbox', 'inbox', 'Inbox', openCount ? h('span', { class: 'count', 'aria-label': openCount + ' open' }, openCount) : null),
+        link('knowledge', 'book', 'Knowledge base'),
+        link('install', 'code', 'Install')),
+      h('div', { class: 'side-foot' },
+        h('div', { class: 'who' }, h('b', {}, t.name), h('span', {}, u.email)),
+        h('div', { class: 'foot-actions' },
+          h('button', { class: 'btn quiet sm', type: 'button', onclick: toggleTheme, 'aria-label': isDark() ? 'Switch to light mode' : 'Switch to dark mode' }, icon(isDark() ? 'sun' : 'moon', 16)),
+          h('button', { class: 'btn quiet sm', type: 'button', onclick: signOut }, icon('out', 16), h('span', { class: 'hide-sm' }, 'Sign out'))))),
+    main);
+}
+
+function go() {
+  const id = (location.hash || '#inbox').slice(1);
+  S.view = VIEWS[id] ? id : 'inbox';
+  document.title = VIEWS[S.view] + ' · Handoff';
+  paintView();
+}
+function paintView() {
+  const main = S.el.main; if (!main) return;
+  clear(main);
+  if (S.view === 'inbox') main.append(viewInbox());
+  else if (S.view === 'knowledge') { main.append(viewKnowledge()); loadDocs(); }
+  else main.append(viewInstall());
+  document.querySelectorAll('.nav a').forEach(a => a.removeAttribute('aria-current'));
+  const active = document.querySelector('.nav a[href="#' + S.view + '"]');
+  if (active) active.setAttribute('aria-current', 'page');
+}
+
+/* =========================================================================
+   Inbox
+   ========================================================================= */
+async function loadTickets() {
+  const data = await api('/tickets');
+  S.tickets = data.data || [];
+  refreshBadge();
+  if (S.view === 'inbox' && S.el.list) paintList();
+  if (S.view === 'inbox' && S.selected) await loadThread(S.selected, true);
+}
+function refreshBadge() {
+  const c = S.tickets.filter(x => x.status === 'open').length;
+  const nav = document.querySelector('.nav a[href="#inbox"]');
+  if (!nav) return;
+  nav.querySelector('.count')?.remove();
+  if (c) nav.append(h('span', { class: 'count', 'aria-label': c + ' open' }, c));
+  document.title = (c ? '(' + c + ') ' : '') + VIEWS[S.view] + ' · Handoff';
+}
+function markSeen(t) { S.seen[t.id] = t.updated_at; safe.set('handoff_seen', JSON.stringify(S.seen)); }
+
+function viewInbox() {
+  const list = h('section', { class: 'tlist', 'aria-label': 'Tickets' });
+  const thread = h('section', { class: 'thread', 'aria-label': 'Conversation' });
+  S.el.list = list; S.el.thread = thread;
+  paintList();
+  paintThread();
+  return h('div', { class: 'inbox' + (S.selected ? ' has-selection' : ''), id: 'inbox' }, list, thread);
+}
+
+function paintList() {
+  const list = S.el.list; if (!list) return;
+  const counts = { all: S.tickets.length };
+  for (const s of ['open', 'pending', 'resolved']) counts[s] = S.tickets.filter(t => t.status === s).length;
+  const shown = S.filter === 'all' ? S.tickets : S.tickets.filter(t => t.status === S.filter);
+  const tab = (id, label) => h('button', { type: 'button', 'aria-pressed': String(S.filter === id), onclick: () => { S.filter = id; paintList(); } }, label, h('small', {}, counts[id]));
+
+  clear(list).append(
+    h('div', { class: 'tlist-head' },
+      h('h1', {}, 'Inbox'),
+      h('div', { class: 'tabs' }, tab('all', 'All'), tab('open', 'Open'), tab('pending', 'Waiting'), tab('resolved', 'Resolved'))),
+    h('div', { class: 'titems' },
+      shown.length ? shown.map(t => {
+        const fresh = t.id !== S.selected && S.seen[t.id] !== t.updated_at;
+        return h('button', { type: 'button', class: 'titem' + (fresh ? ' fresh' : ''), 'aria-current': String(t.id === S.selected), onclick: () => selectTicket(t.id) },
+          h('span', { class: 'dot ' + t.status, title: STATUS_LABEL[t.status] }),
+          h('span', { style: 'min-width:0' },
+            h('div', { class: 'subj' }, t.subject),
+            h('div', { class: 'meta' }, h('span', {}, REASONS[t.reason] || 'Escalated'), h('span', {}, '·'), h('span', {}, ago(t.updated_at)))));
+      }) : h('div', { class: 'empty' },
+        h('b', {}, S.tickets.length ? 'Nothing in this view' : 'No tickets yet'),
+        h('span', {}, S.tickets.length ? 'Try another filter.' : 'When the AI cannot answer a question from your documents, the conversation lands here for your team.'))));
+}
+
+async function selectTicket(id) {
+  S.selected = id; S.lastSig = '';
+  const t = S.tickets.find(x => x.id === id); if (t) markSeen(t);
+  document.getElementById('inbox')?.classList.add('has-selection');
+  paintList();
+  await loadThread(id, false);
+}
+async function loadThread(id, quiet) {
+  try {
+    const data = await api('/tickets/' + id);
+    if (S.selected !== id) return;
+    const sig = data.ticket.status + '|' + data.messages.map(m => m.id).join(',');
+    S.thread = data;
+    if (data.ticket) { const t = S.tickets.find(x => x.id === id); if (t) markSeen(t); }
+    if (sig !== S.lastSig) { const first = !S.lastSig; S.lastSig = sig; paintThread(first || !quiet); }
+  } catch (x) { if (!quiet) toast(x.message, 'error'); }
+}
+
+function paintThread(rebuildComposer = true) {
+  const box = S.el.thread; if (!box) return;
+  if (!S.selected || !S.thread || S.thread.ticket.id !== S.selected) {
+    clear(box).append(h('div', { class: 'blank' }, h('b', {}, S.selected ? 'Loading conversation' : 'Pick a ticket'), h('span', {}, S.selected ? '' : 'The full conversation, including what the AI already said, will open here.')));
+    return;
+  }
+  const { ticket, messages } = S.thread;
+  const status = ticket.status;
+  const prevText = S.el.reply ? S.el.reply.value : '';
+  const nearBottom = !S.el.msgs || (S.el.msgs.scrollHeight - S.el.msgs.scrollTop - S.el.msgs.clientHeight < 120);
+
+  const lastAi = (() => { for (let i = messages.length - 1; i >= 0; i--) if (messages[i].role === 'assistant') return i; return -1; })();
+  const body = [];
+  messages.forEach((m, i) => {
+    body.push(bubble(m));
+    if (i === lastAi) body.push(h('div', { class: 'handoff', role: 'separator' }, h('span', {}, 'Handed to your team · ' + (REASONS[ticket.reason] || 'AI could not answer'))));
+  });
+  const msgs = h('div', { class: 'msgs', 'aria-live': 'polite' }, body);
+  S.el.msgs = msgs;
+
+  const reply = h('textarea', { class: 'textarea', rows: 1, placeholder: 'Write a reply to the customer', 'aria-label': 'Reply to customer', onkeydown: (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendReply(); }
+  }, oninput: (e) => { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 160) + 'px'; } });
+  reply.value = prevText;
+  S.el.reply = reply;
+
+  const resolveBtn = status === 'resolved'
+    ? h('button', { class: 'btn quiet sm', type: 'button', onclick: () => setStatus('open') }, 'Reopen')
+    : h('button', { class: 'btn quiet sm', type: 'button', onclick: () => setStatus('resolved') }, 'Mark as resolved');
+
+  clear(box).append(
+    h('div', { class: 'th-head' },
+      h('button', { class: 'btn quiet sm back', type: 'button', 'aria-label': 'Back to inbox', onclick: () => { S.selected = null; S.thread = null; S.lastSig = ''; document.getElementById('inbox')?.classList.remove('has-selection'); paintList(); paintThread(); } }, icon('back', 16)),
+      h('div', { class: 'grow' },
+        h('h2', {}, ticket.subject),
+        h('div', { class: 'sub' }, h('span', { class: 'pill ' + status }, STATUS_LABEL[status]), h('span', {}, 'Opened ' + ago(ticket.created_at)), ticket.assignee && h('span', {}, 'Assigned to ' + ticket.assignee.name))),
+      resolveBtn),
+    msgs,
+    h('div', { class: 'composer' },
+      h('div', { class: 'composer-row' }, reply, h('button', { class: 'btn', type: 'button', id: 'send', onclick: sendReply }, 'Send reply')),
+      h('span', { class: 'kbd-hint' }, 'Enter to send, Shift+Enter for a new line. The customer sees your reply in their chat within seconds.')));
+  if (prevText) reply.dispatchEvent(new Event('input'));
+  if (nearBottom || rebuildComposer) msgs.scrollTop = msgs.scrollHeight;
+}
+
+function bubble(m) {
+  const kind = m.role === 'assistant' ? 'ai' : m.role === 'agent' ? 'agent' : 'customer';
+  const who = kind === 'ai' ? 'AI answer' : kind === 'agent' ? 'Your team' : 'Customer';
+  const sources = Array.isArray(m.sources) ? m.sources : [];
+  const conf = kind === 'ai' && m.confidence != null && sources.length ? 'match ' + Math.round(Number(m.confidence) * 100) + '%' : null;
+  return h('div', { class: 'msg ' + kind },
+    h('div', { class: 'who-line' }, h('span', {}, who), h('span', { style: 'font-weight:500' }, clock(m.created_at)), conf && h('span', { style: 'font-weight:500' }, conf)),
+    h('div', { class: 'bubble' }, m.content),
+    sources.length ? h('div', { class: 'chips' }, sources.map(s => h('span', { class: 'chip' }, 'From ' + s.title))) : null);
+}
+
+async function sendReply() {
+  const text = S.el.reply.value.trim(); if (!text) return;
+  const btn = document.getElementById('send'); btn.disabled = true;
+  try {
+    await api('/tickets/' + S.selected + '/reply', { method: 'POST', body: { content: text } });
+    S.el.reply.value = ''; S.el.reply.style.height = 'auto';
+    S.lastSig = '';
+    await loadThread(S.selected, false);
+    await loadTickets();
+    toast('Reply sent');
+  } catch (x) { toast(x.message, 'error'); }
+  finally { const b = document.getElementById('send'); if (b) b.disabled = false; S.el.reply?.focus(); }
+}
+async function setStatus(status) {
+  try {
+    await api('/tickets/' + S.selected, { method: 'PATCH', body: { status } });
+    S.lastSig = '';
+    await loadThread(S.selected, false);
+    await loadTickets();
+    toast(status === 'resolved' ? 'Marked as resolved' : 'Reopened');
+  } catch (x) { toast(x.message, 'error'); }
+}
+
+/* =========================================================================
+   Knowledge base
+   ========================================================================= */
+function viewKnowledge() {
+  const input = h('input', { type: 'file', accept: '.pdf,.txt,.md', class: 'sr-only', id: 'file', onchange: () => { if (input.files[0]) upload(input.files[0]); input.value = ''; } });
+  const drop = h('div', { class: 'drop', ondragover: (e) => { e.preventDefault(); drop.classList.add('over'); }, ondragleave: () => drop.classList.remove('over'), ondrop: (e) => {
+    e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) upload(e.dataTransfer.files[0]);
+  } },
+    h('b', {}, 'Add a document'),
+    h('p', {}, 'Drop a PDF, TXT or Markdown file here. The AI will only answer from what you add.'),
+    h('label', { class: 'btn quiet', for: 'file', style: 'cursor:pointer' }, icon('upload', 16), 'Choose a file'),
+    input);
+  const table = h('div', { id: 'doc-table' });
+  S.el.docTable = table;
+  return h('div', { class: 'page' },
+    h('header', {}, h('h1', {}, 'Knowledge base'), h('p', {}, 'Documents are split into passages and searched for every customer question. Questions they do not cover go to your inbox.')),
+    drop, table);
+}
+async function loadDocs() {
+  try { S.docs = await api('/documents'); paintDocs(); } catch (x) { toast(x.message, 'error'); }
+}
+function paintDocs() {
+  const box = S.el.docTable; if (!box || !document.body.contains(box)) return;
+  if (!S.docs.length) { clear(box).append(h('div', { class: 'empty', style: 'padding-left:0' }, h('b', {}, 'No documents yet'), h('span', {}, 'Upload your refund policy or FAQ. Processing takes under a minute.'))); return; }
+  const label = { ready: 'Ready', processing: 'Processing', pending: 'Queued', failed: 'Failed' };
+  clear(box).append(h('table', {},
+    h('thead', {}, h('tr', {}, h('th', {}, 'Document'), h('th', {}, 'Status'), h('th', { class: 'num' }, 'Passages'), h('th', { class: 'hide-sm' }, 'Added'), h('th', {}))),
+    h('tbody', {}, S.docs.map(d => h('tr', {},
+      h('td', { class: 'name' }, d.title, d.status === 'failed' && d.error ? h('div', { class: 'err' }, d.error) : null),
+      h('td', {}, h('span', { class: 'pill ' + (d.status === 'pending' ? 'pending-doc' : d.status) }, (d.status === 'processing' || d.status === 'pending') ? h('i', { class: 'spin' }) : null, label[d.status] || d.status)),
+      h('td', { class: 'num' }, d.status === 'ready' ? d.chunk_count : '–'),
+      h('td', { class: 'hide-sm', style: 'color:var(--ink-3)' }, ago(d.created_at)),
+      h('td', { style: 'text-align:right' }, h('button', { class: 'btn danger sm', type: 'button', 'aria-label': 'Delete ' + d.title, onclick: () => removeDoc(d) }, icon('trash', 15))))))));
+}
+async function upload(file) {
+  const fd = new FormData(); fd.append('file', file);
+  try { await api('/documents', { method: 'POST', body: fd }); toast('Uploaded. Processing started'); await loadDocs(); }
+  catch (x) { toast(x.message, 'error'); }
+}
+async function removeDoc(d) {
+  if (!confirm('Delete "' + d.title + '"? The AI will stop answering from it.')) return;
+  try { await api('/documents/' + d.id, { method: 'DELETE' }); toast('Document deleted'); await loadDocs(); }
+  catch (x) { toast(x.message, 'error'); }
+}
+
+/* =========================================================================
+   Install + usage
+   ========================================================================= */
+function viewInstall() {
+  const t = S.me.tenant;
+  const used = Number(t.tokens_used_this_month) || 0, limit = Number(t.token_limit) || 1;
+  const pct = Math.min(100, Math.round(used / limit * 100));
+  const demo = location.origin + '/demo.html?key=' + encodeURIComponent(t.widget_key);
+  const snippet = t.embed_snippet;
+  return h('div', { class: 'page' },
+    h('header', {}, h('h1', {}, 'Install'), h('p', {}, 'One line of HTML puts the chat on any website. Your widget key tells Handoff which company the visitor is talking to.')),
+    h('section', { class: 'block' },
+      h('h2', {}, 'Add the chat to your site'),
+      h('p', {}, 'Paste this before the closing body tag of every page where you want the chat bubble.'),
+      h('div', { class: 'code' }, h('code', {}, snippet),
+        h('button', { class: 'btn quiet sm', type: 'button', style: 'background:transparent;color:var(--paper);border-color:rgba(255,255,255,.3)', onclick: async () => {
+          try { await navigator.clipboard.writeText(snippet); toast('Snippet copied'); } catch (e) { toast('Select the text and copy it manually', 'error'); }
+        } }, icon('copy', 15), 'Copy'))),
+    h('section', { class: 'block' },
+      h('h2', {}, 'See it as a customer'),
+      h('p', {}, 'Opens a pretend store with your chat installed. Ask something your documents cover, then something they do not.'),
+      h('div', { class: 'row' }, h('a', { class: 'btn', href: demo, target: '_blank', rel: 'noopener' }, 'Open the demo store'))),
+    h('hr', { class: 'rule' }),
+    h('section', { class: 'block' },
+      h('h2', {}, 'AI usage this month'),
+      h('p', {}, 'When this runs out, the chat stops answering and hands every question to your team until next month.'),
+      h('div', { class: 'meter' + (pct > 80 ? ' hot' : ''), role: 'progressbar', 'aria-valuenow': pct, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': 'AI usage' }, h('i', { style: 'width:' + pct + '%' })),
+      h('div', { style: 'font-weight:600' }, compact(used) + ' of ' + compact(limit) + ' tokens used (' + pct + '%)')));
+}
+
+/* =========================================================================
+   App lifecycle
+   ========================================================================= */
+function signOut() {
+  token = null; safe.del('handoff_token');
+  S.me = null; S.tickets = []; S.selected = null; S.thread = null; S.lastSig = '';
+  clearInterval(S.timer);
+  render();
+}
+function render() {
+  const root = clear(document.getElementById('root'));
+  if (!S.me) { document.title = 'Sign in · Handoff'; root.append(viewAuth()); return; }
+  root.append(viewShell());
+  go();
+}
+async function start() {
+  render();
+  try { await loadTickets(); } catch (x) {}
+  clearInterval(S.timer);
+  S.timer = setInterval(async () => {
+    if (document.hidden || !S.me) return;
+    try { await loadTickets(); if (S.view === 'knowledge') await loadDocs(); } catch (x) {}
+  }, 5000);
+}
+window.addEventListener('hashchange', () => { if (S.me) go(); });
+
+(async function boot() {
+  if (!token) return render();
+  try { S.me = await api('/me'); start(); } catch (x) { render(); }
+})();
+</script>
+</body>
+</html>
