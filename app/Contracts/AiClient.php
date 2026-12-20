@@ -21,7 +21,7 @@ interface AiClient
      * Embed many document chunks at once.
      *
      * @param  string[]  $texts
-     * @return array<int, float[]>  same order as $texts
+     * @return array<int, float[]> same order as $texts
      */
     public function embedDocuments(array $texts): array;
 
